@@ -8,7 +8,7 @@ Private household finance tracker backed by Google Sheets. See [docs/plan.md](do
 2. Copy `.env.example` to `.env.local` and fill in:
    - `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_SHEET_ID` — from a Google Cloud service account shared on the target spreadsheet
    - `JWT_SECRET` — random string for signing session cookies (`openssl rand -base64 32`)
-   - `APP_PASSWORD_HASH`, `TOTP_SECRET`, `TOTP_RECOVERY_CODES` — generate with `npm run auth:setup` (see [Authentication](#authentication))
+   - `APP_PASSWORD_HASH`, `TOTP_SECRET`, `TOTP_RECOVERY_CODES` — generate with `npm run auth:setup` (see [docs/auth.md](docs/auth.md))
 3. Create the required sheet tabs/headers (`Categories`, `Transactions`, `Sandbox_Plans`) if they don't exist yet:
    ```bash
    npm run init-sheets
@@ -32,3 +32,5 @@ Sign-in is a shared household PassKey followed by a 6-digit code from an authent
 - **Checks:** `proxy.ts` redirects unauthenticated page requests, and every Server Action also calls `requireSession()` from `lib/dal.ts`.
 - **Sign out everywhere:** bump `SESSION_VERSION` and redeploy.
 - **Lost phone:** sign in with a recovery code, then run `npm run auth:setup -- --totp --recovery` and redeploy.
+
+Full guide, including env vars, time limits and step-by-step tasks: [docs/auth.md](docs/auth.md).
