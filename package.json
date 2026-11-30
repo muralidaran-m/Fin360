@@ -12,7 +12,8 @@
     "backfill:paytm": "tsx scripts/backfill-paytm.ts",
     "policy:ingest": "uv run --project scripts/policy-ingest policy-ingest",
     "policy:apply": "tsx scripts/apply-policy.ts",
-    "test": "tsx --test lib/policy.test.ts lib/analytics.test.ts lib/ssa.test.ts"
+    "auth:setup": "tsx scripts/auth-setup.ts",
+    "test": "tsx --test lib/policy.test.ts lib/analytics.test.ts lib/ssa.test.ts lib/auth.test.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
@@ -41,12 +42,14 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/uuid": "^10.0.0",
     "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
+    "qrcode": "^1.5.4",
     "tailwindcss": "^4",
     "tsx": "^4.23.13",
     "typescript": "^5"

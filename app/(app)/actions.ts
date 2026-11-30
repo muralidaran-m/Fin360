@@ -31,6 +31,7 @@ import {
   transactionSchema,
 } from "@/lib/validation"
 import { computeBillDate } from "@/lib/credit-card"
+import { requireSession } from "@/lib/dal"
 import type { Category, Event, PaymentMode, SandboxPlan } from "@/lib/types"
 
 export type ActionState = { error?: string }
@@ -58,6 +59,7 @@ function parseCategoryFormData(formData: FormData) {
 export async function createCategoryAction(
   formData: FormData
 ): Promise<CategoryActionState> {
+  await requireSession()
   const parsed = parseCategoryFormData(formData)
 
   if (!parsed.success) {
@@ -72,6 +74,7 @@ export async function updateCategoryAction(
   categoryId: string,
   formData: FormData
 ): Promise<ActionState> {
+  await requireSession()
   const parsed = parseCategoryFormData(formData)
 
   if (!parsed.success) {
@@ -83,6 +86,7 @@ export async function updateCategoryAction(
 }
 
 export async function deleteCategoryAction(categoryId: string): Promise<ActionState> {
+  await requireSession()
   return toActionState(() => deleteCategory(categoryId))
 }
 
@@ -100,6 +104,7 @@ function parsePaymentModeFormData(formData: FormData) {
 export async function createPaymentModeAction(
   formData: FormData
 ): Promise<PaymentModeActionState> {
+  await requireSession()
   const parsed = parsePaymentModeFormData(formData)
 
   if (!parsed.success) {
@@ -114,6 +119,7 @@ export async function updatePaymentModeAction(
   paymentModeId: string,
   formData: FormData
 ): Promise<ActionState> {
+  await requireSession()
   const parsed = parsePaymentModeFormData(formData)
 
   if (!parsed.success) {
@@ -125,12 +131,14 @@ export async function updatePaymentModeAction(
 }
 
 export async function deletePaymentModeAction(paymentModeId: string): Promise<ActionState> {
+  await requireSession()
   return toActionState(() => deletePaymentMode(paymentModeId))
 }
 
 export type EventActionState = { error?: string; event?: Event }
 
 export async function createEventAction(formData: FormData): Promise<EventActionState> {
+  await requireSession()
   const parsed = eventSchema.safeParse({
     Name: formData.get("Name"),
   })
@@ -147,6 +155,7 @@ export async function updateEventAction(
   eventId: string,
   formData: FormData
 ): Promise<ActionState> {
+  await requireSession()
   const parsed = eventSchema.safeParse({
     Name: formData.get("Name"),
   })
@@ -160,12 +169,14 @@ export async function updateEventAction(
 }
 
 export async function deleteEventAction(eventId: string): Promise<ActionState> {
+  await requireSession()
   return toActionState(() => deleteEvent(eventId))
 }
 
 export async function updateHouseholdSettingsAction(
   formData: FormData
 ): Promise<ActionState> {
+  await requireSession()
   const parsed = householdSettingsSchema.safeParse({
     User1Name: formData.get("User1Name"),
     User2Name: formData.get("User2Name"),
@@ -224,6 +235,7 @@ export async function createTransactionAction(
   paymentMode: Pick<PaymentMode, "PaymentModeID" | "Name" | "Kind" | "StatementDay" | "DueDays">,
   event?: Pick<Event, "EventID" | "Name"> | null
 ): Promise<ActionState> {
+  await requireSession()
   const parsed = transactionSchema.safeParse(input)
 
   if (!parsed.success) {
@@ -269,6 +281,7 @@ export async function updateTransactionAction(
   paymentMode: Pick<PaymentMode, "PaymentModeID" | "Name" | "Kind" | "StatementDay" | "DueDays">,
   event?: Pick<Event, "EventID" | "Name"> | null
 ): Promise<ActionState> {
+  await requireSession()
   const parsed = transactionSchema.safeParse(input)
 
   if (!parsed.success) {
@@ -308,6 +321,7 @@ export async function updateTransactionAction(
 }
 
 export async function deleteTransactionAction(txId: string): Promise<ActionState> {
+  await requireSession()
   return toActionState(() => deleteTransaction(txId))
 }
 
@@ -316,6 +330,7 @@ export type SandboxPlanActionState = { error?: string; plan?: SandboxPlan }
 export async function createSandboxPlanAction(
   formData: FormData
 ): Promise<SandboxPlanActionState> {
+  await requireSession()
   const parsed = sandboxPlanSchema.safeParse({
     PlanName: formData.get("PlanName"),
     TargetAmount: formData.get("TargetAmount"),
@@ -336,6 +351,7 @@ export async function updatePolicyFundValueAction(
   policyId: string,
   formData: FormData
 ): Promise<ActionState> {
+  await requireSession()
   const parsed = fundValueSchema.safeParse({
     FundUnits: formData.get("FundUnits"),
     FundNav: formData.get("FundNav"),
@@ -352,6 +368,7 @@ export async function setCardBillPaidAction(
   dueDate: string,
   paid: boolean
 ): Promise<ActionState> {
+  await requireSession()
   const parsed = cardBillPaidSchema.safeParse({ paymentModeId, dueDate, paid })
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Invalid bill" }
@@ -362,6 +379,7 @@ export async function setCardBillPaidAction(
 }
 
 export async function saveSsaAccountAction(formData: FormData): Promise<ActionState> {
+  await requireSession()
   const parsed = ssaAccountSchema.safeParse({
     Balance: formData.get("Balance"),
     BalanceAsOf: formData.get("BalanceAsOf"),
