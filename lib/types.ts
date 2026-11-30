@@ -61,7 +61,30 @@ export type Setting = {
 export const SETTING_KEYS = {
   User1Name: "User1Name",
   User2Name: "User2Name",
+  SsaBalance: "SsaBalance",
+  SsaBalanceAsOf: "SsaBalanceAsOf",
+  SsaOpenedOn: "SsaOpenedOn",
 } as const
+
+/**
+ * Sukanya Samriddhi account (post office). Past deposits aren't itemised: the
+ * account carries a known balance as of a date, and every transaction in the
+ * SSA category dated after that is a deposit on top of it.
+ */
+export type SsaAccount = {
+  Balance: number
+  BalanceAsOf: string
+  /** Account opening date; drives the 15-year deposit window and 21-year maturity. */
+  OpenedOn: string
+}
+
+/** The category SSA deposits are recorded under (created on first setup). */
+export const SSA_CATEGORY: Omit<Category, "CategoryID"> = {
+  Name: "SSA",
+  Type: "Savings",
+  Icon: "PiggyBank",
+  ColorHex: "#db2777",
+}
 
 export const DEFAULT_ADDED_BY_NAMES: Record<AddedBy, string> = {
   User1: "User 1",

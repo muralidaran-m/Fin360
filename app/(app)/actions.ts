@@ -10,6 +10,7 @@ import {
   deleteEvent,
   deletePaymentMode,
   deleteTransaction,
+  saveSsaAccount,
   setCardBillPaid,
   updateAddedByNames,
   updateCategory,
@@ -26,6 +27,7 @@ import {
   householdSettingsSchema,
   paymentModeSchema,
   sandboxPlanSchema,
+  ssaAccountSchema,
   transactionSchema,
 } from "@/lib/validation"
 import { computeBillDate } from "@/lib/credit-card"
@@ -357,4 +359,16 @@ export async function setCardBillPaidAction(
   return toActionState(() =>
     setCardBillPaid(parsed.data.paymentModeId, parsed.data.dueDate, parsed.data.paid)
   )
+}
+
+export async function saveSsaAccountAction(formData: FormData): Promise<ActionState> {
+  const parsed = ssaAccountSchema.safeParse({
+    Balance: formData.get("Balance"),
+    BalanceAsOf: formData.get("BalanceAsOf"),
+    OpenedOn: formData.get("OpenedOn") ?? "",
+  })
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Invalid SSA account" }
+  }
+  return toActionState(() => saveSsaAccount(parsed.data))
 }

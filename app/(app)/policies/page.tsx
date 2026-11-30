@@ -5,10 +5,12 @@ import { v4 as uuid } from "uuid"
 
 import { PolicyList } from "@/components/policies/policy-list"
 import { PolicyTimelineChart } from "@/components/policies/policy-timeline-chart"
+import { SsaCard } from "@/components/policies/ssa-card"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { getPolicies, getPolicyPayouts } from "@/lib/data"
-import { buildPolicyInsight, planToRecords, toISODate } from "@/lib/policy"
-import type { Policy, PolicyPayout } from "@/lib/types"
+import { getPolicies, getPolicyPayouts, getSsa } from "@/lib/data"
+import { addMonths, buildPolicyInsight, planToRecords, toISODate } from "@/lib/policy"
+import { buildSsaSummary, type SsaSummary } from "@/lib/ssa"
+import type { Policy, PolicyPayout, Transaction } from "@/lib/types"
 import { policyPlanSchema } from "@/lib/validation"
 
 export const dynamic = "force-dynamic"
@@ -35,6 +37,38 @@ async function loadSamplePolicies(): Promise<{ policies: Policy[]; payouts: Poli
   return { policies, payouts }
 }
 
+/** Fake SSA account and deposits for the `?sample=1` preview. */
+function sampleSsaSummary(today: Date): SsaSummary {
+  const day = (monthsAgo: number) => toISODate(addMonths(today, -monthsAgo))
+  const deposit = (date: string, amount: number): Transaction => ({
+    TxID: `sample-${date}`,
+    Date: date,
+    Amount: amount,
+    Type: "Expense",
+    CategoryID: "sample-ssa",
+    CategoryName: "SSA",
+    AddedBy: "User1",
+    Note: "Sample deposit",
+    IsRecurring: true,
+    PaymentModeID: "sample",
+    PaymentModeName: "Savings account",
+    EventID: "",
+    EventName: "",
+    BillDate: "",
+  })
+  return buildSsaSummary(
+    { Balance: 250000, BalanceAsOf: day(3), OpenedOn: day(12 * 9 + 10) },
+    [deposit(day(2), 10000), deposit(day(1), 10000), deposit(day(0), 10000)],
+    today
+  )
+}
+
+async function loadSsa(useSamples: boolean, today: Date): Promise<SsaSummary | null> {
+  if (useSamples) return sampleSsaSummary(today)
+  const { account, transactions } = await getSsa()
+  return account ? buildSsaSummary(account, transactions, today) : null
+}
+
 async function loadPolicies(useSamples: boolean) {
   if (useSamples) return loadSamplePolicies()
   try {
@@ -55,25 +89,35 @@ export default async function PoliciesPage({
 }) {
   const { sample } = await searchParams
   const useSamples = process.env.NODE_ENV === "development" && sample === "1"
-  const data = await loadPolicies(useSamples)
+  const today = new Date()
+  const [data, ssa] = await Promise.all([loadPolicies(useSamples), loadSsa(useSamples, today)])
+
+  const savingsSection = (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-lg font-semibold">Savings schemes</h2>
+      <SsaCard summary={ssa} />
+    </section>
+  )
 
   if (!data) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Policies</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground text-sm">
-            The Policies sheets don&apos;t exist yet. Run <code>npm run init-sheets</code>, then
-            add a policy with <code>npm run policy:apply -- --plan=&lt;file&gt; --apply</code>.
-          </p>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Policies</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground text-sm">
+              The Policies sheets don&apos;t exist yet. Run <code>npm run init-sheets</code>, then
+              add a policy with <code>npm run policy:apply -- --plan=&lt;file&gt; --apply</code>.
+            </p>
+          </CardContent>
+        </Card>
+        {savingsSection}
+      </div>
     )
   }
 
-  const today = new Date()
   const payoutsByPolicy = new Map<string, PolicyPayout[]>()
   for (const p of data.payouts) {
     payoutsByPolicy.set(p.PolicyID, [...(payoutsByPolicy.get(p.PolicyID) ?? []), p])
@@ -130,6 +174,8 @@ export default async function PoliciesPage({
           </p>
         </>
       )}
+
+      {savingsSection}
     </div>
   )
 }
