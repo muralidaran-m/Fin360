@@ -53,6 +53,15 @@ async function getSheet(sheetName: SheetName) {
   return sheet
 }
 
+/** Like getSheet, but creates the tab (with its headers) if it doesn't exist yet. */
+export async function ensureSheet(sheetName: SheetName) {
+  const doc = await getDoc()
+  return (
+    doc.sheetsByTitle[sheetName] ??
+    (await doc.addSheet({ title: sheetName, headerValues: SHEET_HEADERS[sheetName] }))
+  )
+}
+
 function rowToObject<T extends Record<string, unknown>>(
   row: GoogleSpreadsheetRow,
   headers: string[]

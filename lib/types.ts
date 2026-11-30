@@ -158,11 +158,13 @@ export const SHEET_NAMES = {
   Policies: "Policies",
   PolicyPayouts: "Policy_Payouts",
   CardBillPayments: "Card_Bill_Payments",
+  AuthState: "Auth_State",
 } as const
 
 export type SheetName = (typeof SHEET_NAMES)[keyof typeof SHEET_NAMES]
 
 export const SHEET_HEADERS: Record<SheetName, string[]> = {
+  Auth_State: ["Key", "Value", "UpdatedAt"],
   Categories: ["CategoryID", "Name", "Type", "Icon", "ColorHex"],
   Payment_Modes: ["PaymentModeID", "Name", "Kind", "StatementDay", "DueDays"],
   Events: ["EventID", "Name"],
