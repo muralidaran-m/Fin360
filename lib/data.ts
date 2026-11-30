@@ -9,6 +9,7 @@ import {
   DEFAULT_ADDED_BY_NAMES,
   SETTING_KEYS,
   SHEET_NAMES,
+  SSA_CATEGORY,
   type AddedBy,
   type CardBillPayment,
   type Category,
@@ -18,6 +19,7 @@ import {
   type PolicyPayout,
   type SandboxPlan,
   type Setting,
+  type SsaAccount,
   type Transaction,
 } from "@/lib/types"
 
@@ -227,6 +229,52 @@ export async function updateAddedByNames(names: Record<AddedBy, string>): Promis
   })
   await upsertRow(SHEET_NAMES.Settings, "Key", SETTING_KEYS.User2Name, {
     Value: names.User2,
+  })
+  updateTag(TAGS.settings)
+}
+
+function findSsaCategory(categories: Category[]): Category | undefined {
+  return categories.find((c) => c.Name.trim().toLowerCase() === SSA_CATEGORY.Name.toLowerCase())
+}
+
+/** The SSA account and its deposit category; `account` is null until it has been set up. */
+export async function getSsa(): Promise<{
+  account: SsaAccount | null
+  category: Category | null
+  transactions: Transaction[]
+}> {
+  const [settings, categories, transactions] = await Promise.all([
+    getSettingsRaw(),
+    getCategories(),
+    getTransactions(),
+  ])
+  const byKey = new Map(settings.map((r) => [r.Key, r.Value]))
+  const asOf = byKey.get(SETTING_KEYS.SsaBalanceAsOf)
+  const balance = parseNullableNumber(byKey.get(SETTING_KEYS.SsaBalance))
+  const category = findSsaCategory(categories) ?? null
+  return {
+    account:
+      asOf && balance !== null
+        ? { Balance: balance, BalanceAsOf: asOf, OpenedOn: byKey.get(SETTING_KEYS.SsaOpenedOn) ?? "" }
+        : null,
+    category,
+    transactions: category ? transactions.filter((t) => t.CategoryID === category.CategoryID) : [],
+  }
+}
+
+/** Saves the SSA balance and dates, creating the SSA (Savings) category if it doesn't exist yet. */
+export async function saveSsaAccount(account: SsaAccount): Promise<void> {
+  if (!findSsaCategory(await getCategories())) {
+    await addCategory(SSA_CATEGORY)
+  }
+  await upsertRow(SHEET_NAMES.Settings, "Key", SETTING_KEYS.SsaBalance, {
+    Value: String(account.Balance),
+  })
+  await upsertRow(SHEET_NAMES.Settings, "Key", SETTING_KEYS.SsaBalanceAsOf, {
+    Value: account.BalanceAsOf,
+  })
+  await upsertRow(SHEET_NAMES.Settings, "Key", SETTING_KEYS.SsaOpenedOn, {
+    Value: account.OpenedOn,
   })
   updateTag(TAGS.settings)
 }

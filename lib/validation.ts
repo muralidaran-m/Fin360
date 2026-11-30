@@ -63,6 +63,35 @@ export const fundValueSchema = z.object({
 
 export type FundValueFormValues = z.infer<typeof fundValueSchema>
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
+/** Compares against the local calendar date (toISOString would use UTC, a day behind in IST mornings). */
+function notFuture(d: string): boolean {
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+  return d <= today
+}
+
+export const ssaAccountSchema = z
+  .object({
+    Balance: z.coerce
+      .number({ invalid_type_error: "Balance is required" })
+      .min(0, "Balance can't be negative"),
+    BalanceAsOf: z
+      .string()
+      .regex(ISO_DATE_RE, "Date is required")
+      .refine(notFuture, "Date can't be in the future"),
+    OpenedOn: z
+      .string()
+      .refine((v) => v === "" || ISO_DATE_RE.test(v), "Invalid date")
+      .refine((v) => v === "" || notFuture(v), "Date can't be in the future"),
+  })
+  .refine((v) => !v.OpenedOn || v.OpenedOn <= v.BalanceAsOf, {
+    path: ["OpenedOn"],
+    message: "Opening date must be on or before the balance date",
+  })
+
+export type SsaAccountFormValues = z.infer<typeof ssaAccountSchema>
+
 export const transactionSchema = z.object({
   Amount: z.coerce
     .number({ invalid_type_error: "Amount is required" })
